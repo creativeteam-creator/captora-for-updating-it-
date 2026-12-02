@@ -184,25 +184,25 @@ const MAX_CONCURRENT_RENDERS = 3;
 let bundlePromise: Promise<string> | null = null;
 function startBundle(): Promise<string> {
   console.log(`[/api/render] bundling Remotion entry: ${REMOTION_ENTRY}`);
-  // Redirect webpack's filesystem cache into the OS temp dir. By default
-  // Remotion's bundler writes it to `node_modules/.cache` relative to the
-  // bundle context, which — in a packaged build — sits inside the app's
-  // install directory. When Captora is installed under C:\Program Files
-  // (a per-machine / "run as admin" install) that tree is read-only for
-  // the logged-in user, so the cache mkdir throws "EPERM: operation not
-  // permitted, mkdir '...\node_modules'" and every export fails. tmpdir()
-  // is always writable, so this makes export work regardless of where the
-  // app was installed.
-  const cacheDirectory = join(tmpdir(), "captora-webpack-cache");
+  // Disable webpack's filesystem cache entirely. By default Remotion's
+  // bundler writes it to `node_modules/.cache` relative to the bundle
+  // context, which — in a packaged build — sits inside the app's install
+  // directory. When Captora is installed under C:\Program Files (a
+  // per-machine / "run as admin" install) that tree is read-only for the
+  // logged-in user, so the cache mkdir throws "EPERM: operation not
+  // permitted, mkdir '...\node_modules'" and every export fails.
+  //
+  // A previous attempt only redirected `cacheDirectory` to tmpdir, but
+  // Remotion's default config also sets an explicit `cacheLocation`, which
+  // webpack prefers — so the cache still landed in the install dir and the
+  // EPERM persisted. Turning the cache off is the bulletproof fix: webpack
+  // then writes nothing outside the temp outDir. The only cost is that the
+  // first export after each app launch can't reuse a prior run's cache,
+  // and since getBundle() memoises the bundle for the whole session that
+  // happens at most once per launch.
   const p = bundle({
     entryPoint: REMOTION_ENTRY,
-    webpackOverride: (config) => ({
-      ...config,
-      cache:
-        config.cache && typeof config.cache === "object"
-          ? { ...config.cache, cacheDirectory }
-          : { type: "filesystem", cacheDirectory },
-    }),
+    webpackOverride: (config) => ({ ...config, cache: false }),
   }).then((url) => {
     console.log(`[/api/render] bundle ready: ${url}`);
     return url;
@@ -573,24 +573,27 @@ export async function POST(req: NextRequest) {
         const stats = await anyFsp.statfs(tmpdir());
         const availableBytes = Number(stats.bavail) * Number(stats.bsize);
         // Rough per-second footprint AT 30 FPS, 1080p:
-        //   Transparent (ProRes 4444): ~45 MB/s
-        //   Regular  (H.264):          ~15 MB/s
+        //   Transparent (ProRes 4444, captions only): ~18 MB/s
+        //   Regular  (H.264, full video):             ~15 MB/s
         // Plus a 2 GB safety cushion for Chromium boot + logs.
         //
         // Remotion pipes captured frames straight into FFmpeg's stdin —
         // it never parks a folder of PNGs on disk — so the temp cost is
-        // essentially the output file itself. ProRes 4444 tops out around
-        // 330 Mbit/s (~41 MB/s) at 1080p30 even for full-motion footage,
-        // and caption-only alpha frames compress far below that. The old
-        // 200 MB/s figure assumed on-disk PNG frames and blocked exports
-        // of a few minutes on machines with ~50 GB free.
+        // essentially the output file itself. Crucially, Transparent mode
+        // hides the source video and renders CAPTIONS ONLY over an alpha
+        // background, so the ProRes 4444 frames are almost entirely empty
+        // and compress far below the ~41 MB/s full-motion ProRes figure.
+        // The earlier 45 MB/s estimate was for full-motion ProRes and, on
+        // a long or high-resolution clip, produced absurd numbers (e.g.
+        // ~106 GB for an 11-min render) that blocked exports which would
+        // in reality have fit easily.
         //
         // Scaled by frame rate and pixel count (ProRes bitrate is
         // per-frame and roughly proportional to resolution), so a 60fps
         // or 4K export still gets a proportionally larger estimate —
         // under-estimating is the direction that lets a render die on
         // "No space left on device" twenty minutes in.
-        const perSecMBAt30 = transparent ? 45 : 15;
+        const perSecMBAt30 = transparent ? 18 : 15;
         const pixelScale = Math.max(
           1,
           (composition.width * composition.height) / (1920 * 1080)
