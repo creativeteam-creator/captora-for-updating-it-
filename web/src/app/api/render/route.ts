@@ -184,7 +184,26 @@ const MAX_CONCURRENT_RENDERS = 3;
 let bundlePromise: Promise<string> | null = null;
 function startBundle(): Promise<string> {
   console.log(`[/api/render] bundling Remotion entry: ${REMOTION_ENTRY}`);
-  const p = bundle({ entryPoint: REMOTION_ENTRY }).then((url) => {
+  // Redirect webpack's filesystem cache into the OS temp dir. By default
+  // Remotion's bundler writes it to `node_modules/.cache` relative to the
+  // bundle context, which — in a packaged build — sits inside the app's
+  // install directory. When Captora is installed under C:\Program Files
+  // (a per-machine / "run as admin" install) that tree is read-only for
+  // the logged-in user, so the cache mkdir throws "EPERM: operation not
+  // permitted, mkdir '...\node_modules'" and every export fails. tmpdir()
+  // is always writable, so this makes export work regardless of where the
+  // app was installed.
+  const cacheDirectory = join(tmpdir(), "captora-webpack-cache");
+  const p = bundle({
+    entryPoint: REMOTION_ENTRY,
+    webpackOverride: (config) => ({
+      ...config,
+      cache:
+        config.cache && typeof config.cache === "object"
+          ? { ...config.cache, cacheDirectory }
+          : { type: "filesystem", cacheDirectory },
+    }),
+  }).then((url) => {
     console.log(`[/api/render] bundle ready: ${url}`);
     return url;
   });
