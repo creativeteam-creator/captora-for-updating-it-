@@ -73,6 +73,13 @@ export function ClusterCaption({
   const heroColor = style.cluster?.heroColor ?? style.highlightColor;
   const heroIdx = pickHeroIndex(words);
 
+  // Optional colored glow (e.g. a lime hero word with a soft halo). When
+  // glowMode is "active" the halo is applied to the hero word only; "all"
+  // applies it to every word. glowColor defaults to the hero color.
+  const glowOn = !!style.glowMode && style.glowMode !== "none";
+  const glowColor = style.glowColor ?? heroColor;
+  const glowBlur = style.glowBlur ?? 24;
+
   const baseFontSize = style.fontSize;
   const heroFontSize = baseFontSize * heroScale;
   // Non-hero words render at 60% of the base size — small enough not
@@ -235,10 +242,24 @@ export function ClusterCaption({
               WebkitTextStroke: style.strokeWidth
                 ? `${style.strokeWidth}px black`
                 : undefined,
-              textShadow:
-                style.shadowOpacity && style.shadowOpacity > 0
-                  ? `0 4px 12px rgba(0,0,0,${style.shadowOpacity})`
-                  : undefined,
+              textShadow: (() => {
+                const parts: string[] = [];
+                if (style.shadowOpacity && style.shadowOpacity > 0) {
+                  parts.push(`0 4px 12px rgba(0,0,0,${style.shadowOpacity})`);
+                }
+                const wantsGlow =
+                  glowOn && (style.glowMode === "all" || isHero);
+                if (wantsGlow) {
+                  const [r, g, b] = glowColor;
+                  const cssGlow = `rgba(${Math.round(r * 255)},${Math.round(
+                    g * 255
+                  )},${Math.round(b * 255)},0.85)`;
+                  // Two layered halos read as a soft, bright glow.
+                  parts.push(`0 0 ${glowBlur}px ${cssGlow}`);
+                  parts.push(`0 0 ${glowBlur * 2}px ${cssGlow}`);
+                }
+                return parts.length ? parts.join(", ") : undefined;
+              })(),
             }}
           >
             {text}

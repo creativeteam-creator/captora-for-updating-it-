@@ -92,6 +92,7 @@ export const TEMPLATE_CATEGORY: Record<CaptionStyleId, TemplateCategory> = {
   "cluster-kinetic":        "kinetic",
   "word-pile-stack":        "kinetic",
   "vertical-sticker-stack": "kinetic",
+  "glow-cluster":           "kinetic",
 
   // ── Bold — thick strokes, high-contrast, viral short-form ───────────
   "bold-viral":       "bold",
@@ -101,6 +102,7 @@ export const TEMPLATE_CATEGORY: Record<CaptionStyleId, TemplateCategory> = {
   "splash":           "bold",
   "ziada":            "bold",
   "center-power":     "bold",
+  "red-emphasis":     "bold",
 
   // ── Neon — glow effects, luminous accent ────────────────────────────
   "neon-pill-bar":    "neon",

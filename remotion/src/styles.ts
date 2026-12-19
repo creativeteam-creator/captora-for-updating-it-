@@ -61,7 +61,10 @@ export type CaptionStyleId =
   | "cluster-kinetic"
   | "word-pile-stack"
   | "vertical-sticker-stack"
-  | "neon-pill-bar";
+  | "neon-pill-bar"
+  // ── Pinterest reference templates ───────────────────────────
+  | "glow-cluster"
+  | "red-emphasis";
 
 export type RGB = [number, number, number];
 
@@ -1036,6 +1039,65 @@ export const CAPTION_STYLES: Record<CaptionStyleId, CaptionStyle> = {
     bold: true,
     letterSpacing: -0.5,
     neonPill: {}, // uses default yellow/green/purple palette
+  },
+
+  // ── Pinterest reference: big glowing green hero word with small
+  //    white context words scattered around it (cluster layout).
+  //    Same ClusterCaption engine as cluster-kinetic, but white base
+  //    words and a lime-green hero with a matching outer glow.
+  "glow-cluster": {
+    id: "glow-cluster",
+    label: "Glow Cluster",
+    isNew: true,
+    baseColor: [1, 1, 1], // white context words
+    highlightColor: [0.74, 1.0, 0.16], // ~#BCFF29 lime green
+    popInDurationSec: 0.14,
+    fontFamily: "Anton, Bebas Neue, Montserrat, Inter, sans-serif",
+    fontSize: 92,
+    strokeWidth: 0,
+    shadowOpacity: 0.5,
+    verticalPosition: 0.5,
+    textCase: "sentence",
+    bold: true,
+    letterSpacing: -1,
+    glowMode: "active", // ClusterCaption reads this to glow the hero word
+    glowColor: [0.74, 1.0, 0.16],
+    glowBlur: 34,
+    cluster: {
+      heroScale: 2.6,
+      scatterRadius: 230,
+      maxRotationDeg: 6,
+      // heroColor omitted -> falls back to highlightColor (the green)
+    },
+  },
+
+  // ── Pinterest reference: bold italic stacked phrase, white with a
+  //    heavy black outline, the active (spoken) word in red and a touch
+  //    larger. Submagic / viral talking-head look.
+  "red-emphasis": {
+    id: "red-emphasis",
+    label: "Red Emphasis",
+    isNew: true,
+    baseColor: [1, 1, 1], // white
+    highlightColor: [0.86, 0.11, 0.11], // ~#DC1C1C red
+    popInDurationSec: 0.12,
+    fontFamily: "Montserrat, Archivo, Inter, sans-serif",
+    fontSize: 84,
+    strokeWidth: 9, // heavy black outline
+    shadowOpacity: 0.55,
+    verticalPosition: 0.6,
+    textCase: "sentence",
+    bold: true,
+    italic: true,
+    lineHeight: 0.98,
+    letterSpacing: -0.5,
+    activeWordSizeMultiplier: 1.28, // spoken word jumps slightly bigger
+    dropShadowColor: [0, 0, 0],
+    dropShadowBlur: 14,
+    dropShadowOffsetX: 0,
+    dropShadowOffsetY: 5,
+    wordEntrance: "pop",
+    wordEntranceDurationSec: 0.16,
   },
 };
 
